@@ -1,0 +1,4 @@
+AI Job Intelligence — Yaponiya vakansiyalari tahlilchisi
+- Python, FastAPI, PostgreSQL, pgvector, scheduler, LLM.
+- WOW: vakansiyadagi stack, maosh, N2/N1, 27卒 va xorijdan ishlash shartlarini manba bilan ajratadi. Dublikatlarni yo‘qotadi, yopilgan vakansiyalarni belgilaydi.
+- Demo: 「フルリモート」 bilan haqiqiy 「海外勤務可能」 o‘rtasidagi farqni aniqlash. O‘zing hozir duch kelayotgan real muammoni hal qiladi.

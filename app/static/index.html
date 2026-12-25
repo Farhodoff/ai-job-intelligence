@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Job Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="page">
+    <header class="top">
+      <div>
+        <p class="eyebrow">Yaponiya vakansiyalari tahlilchisi</p>
+        <h1>AI Job Intelligence</h1>
+        <p class="lede">Stack, maosh, til va xorijdan ishlash shartlari manba iqtibosi bilan.</p>
+      </div>
+      <div class="top-actions">
+        <a class="ghost" href="/docs">API docs</a>
+        <label class="token-field">
+          Admin token
+          <input id="adminToken" type="password" autocomplete="off" spellcheck="false">
+        </label>
+        <button id="ingestBtn" type="button">Yig‘ishni boshlash</button>
+      </div>
+    </header>
+
+    <section class="demo" id="demoSection">
+      <div class="section-head">
+        <h2>フルリモート va 海外勤務可能</h2>
+        <p>To‘liq remote yoki chet eldan ariza yorlig‘i har doim ham xorijdan ishlash mumkin degani emas.</p>
+      </div>
+      <div id="demoList" class="demo-list"></div>
+    </section>
+
+    <section class="workspace">
+      <aside class="filters">
+        <h2>Filtrlar</h2>
+        <label>
+          Qidiruv
+          <input id="searchInput" type="search" placeholder="voice LLM, firmware, Python">
+        </label>
+        <label>
+          Manba
+          <select id="sourceFilter">
+            <option value="">Barchasi</option>
+            <option value="japan_dev">Japan Dev</option>
+            <option value="tokyo_dev">TokyoDev</option>
+          </select>
+        </label>
+        <label>
+          Stack
+          <input id="stackFilter" type="text" placeholder="Python">
+        </label>
+        <label>
+          Minimal maosh (¥)
+          <input id="salaryFilter" type="number" min="0" step="500000" placeholder="6000000">
+        </label>
+        <label>
+          Yapon tili
+          <select id="japaneseFilter">
+            <option value="">Barchasi</option>
+            <option value="none">Talab qilinmaydi</option>
+            <option value="conversational">Suhbat</option>
+            <option value="business">Biznes</option>
+            <option value="n2">N2</option>
+            <option value="n1">N1</option>
+          </select>
+        </label>
+        <label>
+          Remote
+          <select id="remoteFilter">
+            <option value="">Barchasi</option>
+            <option value="full">Full</option>
+            <option value="partial">Partial</option>
+            <option value="none">Office</option>
+          </select>
+        </label>
+        <label>
+          Xorijdan ishlash
+          <select id="overseasFilter">
+            <option value="">Barchasi</option>
+            <option value="yes">Mumkin</option>
+            <option value="no">Mumkin emas</option>
+            <option value="unknown">Noma’lum</option>
+          </select>
+        </label>
+        <label>
+          Holat
+          <select id="statusFilter">
+            <option value="open">Ochiq</option>
+            <option value="closed">Yopilgan</option>
+            <option value="">Barchasi</option>
+          </select>
+        </label>
+        <button id="applyFilters" type="button">Qo‘llash</button>
+      </aside>
+
+      <div class="results">
+        <div class="section-head">
+          <h2>Vakansiyalar</h2>
+          <p id="resultCount">Yuklanmoqda...</p>
+        </div>
+        <div id="jobList" class="job-list"></div>
+      </div>
+
+      <article class="detail" id="jobDetail">
+        <p class="empty">Tafsilot uchun vakansiyani tanlang.</p>
+      </article>
+    </section>
+  </div>
+  <div id="toast" class="toast" hidden></div>
+  <script src="/static/safe_dom.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
