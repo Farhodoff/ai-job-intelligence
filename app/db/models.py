@@ -1,8 +1,9 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     Boolean,
+    Date,
     DateTime,
     Float,
     ForeignKey,
@@ -76,12 +77,35 @@ class Job(Base):
     salary_min: Mapped[int | None] = mapped_column(Integer)
     salary_max: Mapped[int | None] = mapped_column(Integer)
     salary_currency: Mapped[str | None] = mapped_column(String(8))
+    salary_period: Mapped[str | None] = mapped_column(String(16))
+    salary_compensation: Mapped[str | None] = mapped_column(String(32))
+    salary_bonus: Mapped[str | None] = mapped_column(String(16))
+    salary_raw: Mapped[str | None] = mapped_column(Text)
     remote_level: Mapped[str | None] = mapped_column(String(32))
+    work_mode: Mapped[str | None] = mapped_column(String(32))
+    work_location: Mapped[str | None] = mapped_column(String(255))
     overseas_ok: Mapped[str] = mapped_column(String(16), default="unknown")
     overseas_conflict: Mapped[bool] = mapped_column(Boolean, default=False)
+    overseas_application: Mapped[str] = mapped_column(String(16), default="unknown")
+    overseas_employment: Mapped[str] = mapped_column(String(16), default="unknown")
+    uzbekistan_eligibility: Mapped[str] = mapped_column(String(16), default="unknown")
+    relocation: Mapped[str] = mapped_column(String(16), default="unknown")
+    visa_coe_support: Mapped[str] = mapped_column(String(16), default="unknown")
+    payment_contract_eligibility: Mapped[str] = mapped_column(String(16), default="unknown")
     japanese_level: Mapped[str | None] = mapped_column(String(32))
+    jlpt_level: Mapped[str | None] = mapped_column(String(8))
+    english_requirement: Mapped[str | None] = mapped_column(String(16))
     graduate_year: Mapped[str | None] = mapped_column(String(16))
+    graduation_cohort: Mapped[str | None] = mapped_column(String(16))
     is_new_grad: Mapped[bool] = mapped_column(Boolean, default=False)
+    experience_min_years: Mapped[float | None] = mapped_column(Float)
+    seniority: Mapped[str | None] = mapped_column(String(32))
+    experience_kind: Mapped[str | None] = mapped_column(String(32))
+    employment_type: Mapped[str | None] = mapped_column(String(32))
+    working_hours: Mapped[str | None] = mapped_column(String(128))
+    start_date: Mapped[date | None] = mapped_column(Date)
+    deadline: Mapped[date | None] = mapped_column(Date)
+    deadline_status: Mapped[str | None] = mapped_column(String(16))
     stack: Mapped[list] = mapped_column(JSONB, default=list)
     description_text: Mapped[str] = mapped_column(Text, default="")
     labels: Mapped[dict] = mapped_column(JSONB, default=dict)
@@ -107,8 +131,15 @@ class JobFact(Base):
     job_id: Mapped[int] = mapped_column(ForeignKey("jobs.id"), nullable=False)
     field: Mapped[str] = mapped_column(String(64), nullable=False)
     value: Mapped[str] = mapped_column(Text, nullable=False)
+    raw_value: Mapped[str | None] = mapped_column(Text)
     confidence: Mapped[float] = mapped_column(Float, default=0.7)
     quote: Mapped[str] = mapped_column(Text, nullable=False)
+    json_path: Mapped[str | None] = mapped_column(String(255))
+    structured_value: Mapped[str | None] = mapped_column(Text)
+    extraction_method: Mapped[str | None] = mapped_column(String(32))
+    claim_kind: Mapped[str | None] = mapped_column(String(16))
+    status: Mapped[str | None] = mapped_column(String(16))
+    observed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     source_url: Mapped[str] = mapped_column(String(1024), nullable=False)
 
     job: Mapped[Job] = relationship(back_populates="facts")

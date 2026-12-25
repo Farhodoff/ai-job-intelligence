@@ -20,12 +20,17 @@ def test_japan_dev_extracts_salary_stack_and_conflict(japan_dev_html: str) -> No
     assert extraction.salary_max == 9_000_000
     assert extraction.remote_level == "partial"
     assert extraction.japanese_level == "conversational"
+    assert extraction.jlpt_level is None
     assert "LLM" in extraction.stack or "AI" in extraction.stack
     assert "Python" not in extraction.stack
+    assert extraction.overseas_application == "yes"
+    assert extraction.overseas_employment == "no"
     assert extraction.overseas_conflict is True
-    assert extraction.overseas_ok == "no"
+    assert extraction.uzbekistan_eligibility == "no"
+    assert extraction.employment_type == "full_time"
+    assert extraction.deadline is not None
     assert any(fact.field == "overseas_conflict" for fact in extraction.facts)
-    assert any("live in Japan" in fact.quote or "Anywhere" in fact.quote for fact in extraction.facts)
+    assert any(fact.json_path for fact in extraction.facts)
 
 
 def test_full_remote_japan_only_is_not_overseas(japan_dev_full_remote_html: str) -> None:
@@ -36,9 +41,12 @@ def test_full_remote_japan_only_is_not_overseas(japan_dev_full_remote_html: str)
     )
     assert extraction is not None
     assert extraction.remote_level == "full"
+    assert extraction.work_mode == "remote"
+    assert extraction.overseas_employment == "no"
     assert extraction.overseas_ok == "no"
-    assert extraction.overseas_conflict is True
+    assert extraction.uzbekistan_eligibility == "no"
     assert extraction.japanese_level == "none"
+    assert extraction.salary_min is None
     assert "C++" in extraction.stack or "ROS2" in extraction.stack
 
 
@@ -51,8 +59,13 @@ def test_tokyo_dev_extracts_apply_from_abroad(tokyo_dev_html: str) -> None:
     assert extraction is not None
     assert extraction.company == "PayPay Securities"
     assert extraction.remote_level == "partial"
-    assert extraction.overseas_ok == "yes"
+    assert extraction.overseas_application == "yes"
+    assert extraction.relocation == "required"
+    assert extraction.overseas_employment != "yes"
+    assert extraction.uzbekistan_eligibility != "yes"
     assert extraction.japanese_level == "none"
+    assert extraction.experience_min_years == 5
+    assert extraction.employment_type == "full_time"
     assert "Python" in extraction.stack
     assert "Java" in extraction.stack
 

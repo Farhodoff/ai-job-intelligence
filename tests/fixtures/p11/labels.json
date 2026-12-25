@@ -1,0 +1,16 @@
+[
+  {"file": "missing_salary.html", "salary_min": null, "overseas_employment": "unknown", "uzbekistan_eligibility": "unknown", "employment_type": "full_time"},
+  {"file": "unrelated_salary_card.html", "salary_min": null, "uzbekistan_eligibility": "unknown"},
+  {"file": "cohort_27.html", "graduation_cohort": "2027", "salary_min": 4000000},
+  {"file": "cohort_28.html", "graduation_cohort": "2028", "jlpt_level": "n2"},
+  {"file": "n2_required.html", "jlpt_level": "n2", "english_requirement": "preferred"},
+  {"file": "business_japanese.html", "japanese_level": "business", "jlpt_level": null},
+  {"file": "english_mandatory.html", "english_requirement": "mandatory", "experience_min_years": 5.0},
+  {"file": "professional_experience.html", "experience_kind": "professional_required", "experience_min_years": 5.0},
+  {"file": "expired_deadline.html", "deadline_status": "expired", "employment_type": "intern"},
+  {"file": "japan_only_remote.html", "overseas_employment": "no", "uzbekistan_eligibility": "no", "work_mode": "remote"},
+  {"file": "global_remote.html", "overseas_employment": "yes", "uzbekistan_eligibility": "unknown"},
+  {"file": "apply_abroad_relocate.html", "overseas_application": "yes", "overseas_employment": "no", "relocation": "required"},
+  {"file": "conflicting_evidence.html", "overseas_application": "yes", "overseas_employment": "no", "graduation_cohort": null},
+  {"file": "uzbekistan_unknown_payment.html", "uzbekistan_eligibility": "unknown", "payment_contract_eligibility": "unknown"}
+]

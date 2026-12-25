@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -8,8 +8,15 @@ class FactOut(BaseModel):
 
     field: str
     value: str
+    raw_value: str | None = None
     confidence: float
     quote: str
+    json_path: str | None = None
+    structured_value: str | None = None
+    extraction_method: str | None = None
+    claim_kind: str | None = None
+    status: str | None = None
+    observed_at: datetime | None = None
     source_url: str
 
 
@@ -27,12 +34,35 @@ class JobOut(BaseModel):
     salary_min: int | None
     salary_max: int | None
     salary_currency: str | None
+    salary_period: str | None = None
+    salary_compensation: str | None = None
+    salary_bonus: str | None = None
+    salary_raw: str | None = None
     remote_level: str | None
+    work_mode: str | None = None
+    work_location: str | None = None
     overseas_ok: str
     overseas_conflict: bool
+    overseas_application: str = "unknown"
+    overseas_employment: str = "unknown"
+    uzbekistan_eligibility: str = "unknown"
+    relocation: str = "unknown"
+    visa_coe_support: str = "unknown"
+    payment_contract_eligibility: str = "unknown"
     japanese_level: str | None
+    jlpt_level: str | None = None
+    english_requirement: str | None = None
     graduate_year: str | None
+    graduation_cohort: str | None = None
     is_new_grad: bool
+    experience_min_years: float | None = None
+    seniority: str | None = None
+    experience_kind: str | None = None
+    employment_type: str | None = None
+    working_hours: str | None = None
+    start_date: date | None = None
+    deadline: date | None = None
+    deadline_status: str | None = None
     stack: list[str]
     duplicate_of_id: int | None
     last_seen_at: datetime | None

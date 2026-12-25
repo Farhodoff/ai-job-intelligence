@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     app_env: str = "local"
     database_url: str
     openai_api_key: str = ""
+    openai_extraction_enabled: bool = False
     openai_base_url: str = "https://api.openai.com/v1"
     openai_model: str = "gpt-4o-mini"
     openai_embedding_model: str = "text-embedding-3-small"

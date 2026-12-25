@@ -24,29 +24,9 @@ def _store_job(db, slug: str, html: str, url: str, external_id: str) -> Job:
     job.title = extraction.title
     job.company = extraction.company
     job.location = extraction.location
-    job.salary_min = extraction.salary_min
-    job.salary_max = extraction.salary_max
-    job.salary_currency = extraction.salary_currency
-    job.remote_level = extraction.remote_level
-    job.overseas_ok = extraction.overseas_ok
-    job.overseas_conflict = extraction.overseas_conflict
-    job.japanese_level = extraction.japanese_level
-    job.graduate_year = extraction.graduate_year
-    job.is_new_grad = extraction.is_new_grad
-    job.stack = extraction.stack
-    job.description_text = extraction.description_text
-    job.labels = extraction.labels
-    for fact in extraction.facts:
-        db.add(
-            JobFact(
-                job_id=job.id,
-                field=fact.field,
-                value=fact.value,
-                confidence=fact.confidence,
-                quote=fact.quote,
-                source_url=url,
-            )
-        )
+    from app.extract.pipeline import apply_extraction
+
+    apply_extraction(db, job, extraction)
     db.flush()
     upsert_embedding(db, job)
     db.commit()
