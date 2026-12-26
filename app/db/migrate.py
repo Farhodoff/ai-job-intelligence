@@ -2,7 +2,8 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import inspect
+from alembic.script import ScriptDirectory
+from sqlalchemy import inspect, text as sa_text
 
 from app.db.session import engine
 
@@ -21,4 +22,11 @@ def upgrade_database() -> None:
     config = alembic_config()
     if "jobs" in tables and "alembic_version" not in tables:
         command.stamp(config, "0001_baseline")
+    current = None
+    if "alembic_version" in tables:
+        with engine.connect() as conn:
+            current = conn.execute(sa_text("SELECT version_num FROM alembic_version")).scalar()
+    head = ScriptDirectory.from_config(config).get_current_head()
+    if current == head:
+        return
     command.upgrade(config, "head")

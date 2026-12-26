@@ -103,6 +103,7 @@ class Extraction:
     experience_kind: str | None = None
     employment_type: str | None = None
     working_hours: str | None = None
+    attendance: str | None = None
     start_date: date | None = None
     deadline: date | None = None
     deadline_status: str | None = None
@@ -162,12 +163,21 @@ def parse_salary_from_text(text: str) -> tuple[int | None, int | None, str | Non
     match = re.search(r"¥\s*([0-9]+(?:\.[0-9]+)?)\s*M\s*or more", text, re.I)
     if match:
         return int(float(match.group(1)) * 1_000_000), None, match.group(0), "JPY"
-    match = re.search(r"([0-9]{3,4})\s*万\s*[〜~-]\s*([0-9]{3,4})\s*万", text)
+    match = re.search(r"([0-9]{3,4})\s*万円?\s*[〜~-]\s*([0-9]{3,4})\s*万円?", text)
     if match:
         return int(match.group(1)) * 10_000, int(match.group(2)) * 10_000, match.group(0), "JPY"
     match = re.search(r"([0-9]{3,4})\s*万円", text)
     if match:
         amount = int(match.group(1)) * 10_000
+        return amount, amount, match.group(0), "JPY"
+    match = re.search(r"時給\s*([0-9,]+)\s*円?\s*[〜~-]\s*([0-9,]+)\s*円?", text)
+    if match:
+        low = int(match.group(1).replace(",", ""))
+        high = int(match.group(2).replace(",", ""))
+        return low, high, match.group(0), "JPY"
+    match = re.search(r"時給\s*([0-9,]+)\s*円", text)
+    if match:
+        amount = int(match.group(1).replace(",", ""))
         return amount, amount, match.group(0), "JPY"
     return None, None, None, None
 
@@ -189,6 +199,14 @@ def detect_jlpt(text: str) -> tuple[str | None, str | None]:
     match = re.search(r"\bN([1-5])\b|JLPT\s*N([1-5])|日本語能力試験\s*N([1-5])", text, re.I)
     if not match:
         return None, None
+    after = text[match.end() : match.end() + 36]
+    before = text[max(0, match.start() - 24) : match.start()]
+    preferred = re.search(r"not required|必須ではない|尚可|a plus|\bplus\b|preferred|歓迎|あれば", after, re.I)
+    required = re.search(r"(?<!not )required|(?<!非)必須(?!ではない)", after, re.I)
+    if preferred and (required is None or preferred.start() < required.start()):
+        return None, None
+    if re.search(r"preferred|尚可", before, re.I):
+        return None, None
     level = next(group for group in match.groups() if group)
     return f"n{level}", match.group(0)
 
@@ -208,10 +226,53 @@ def detect_japanese_level(text: str) -> tuple[str | None, str | None]:
 
 
 def detect_english(text: str) -> tuple[str | None, str | None]:
+    either = re.search(
+        r"english(?:\s*/\s*|\s+or\s+)japanese|japanese(?:\s*/\s*|\s+or\s+)english|"
+        r"professional working proficiency in english or japanese|"
+        r"英語または日本語|英語もしくは日本語",
+        text,
+        re.I,
+    )
+    if either:
+        return None, either.group(0)
+    preferred = re.search(
+        r"english preferred|preferred.{0,40}english|英語尚可|英語があれば|英語歓迎",
+        text,
+        re.I,
+    )
+    pref_block = re.search(
+        r"PREFERRED QUALIFICATIONS.{0,900}english|歓迎[^\n]{0,200}英語",
+        text,
+        re.I | re.S,
+    )
+    mandatory = re.search(
+        r"strong english\s*\(\s*required\s*\)|english\s*\(\s*required\s*\)|"
+        r"english (is )?mandatory|must.{0,40}english|business english required|"
+        r"REQUIRED QUALIFICATIONS.{0,400}english|"
+        r"必須条件.{0,200}英語|"
+        r"英語必須|英語が必須|ビジネスレベルの英語力|英語でのビジネス上の実務レベル",
+        text,
+        re.I | re.S,
+    )
+    if preferred and (mandatory is None or preferred.start() < mandatory.start()):
+        return "preferred", preferred.group(0)
+    if pref_block and mandatory is None:
+        quote = re.search(r".{0,80}english.{0,80}", pref_block.group(0), re.I)
+        return "preferred", (quote.group(0) if quote else pref_block.group(0))[:180]
+    if mandatory:
+        return "mandatory", mandatory.group(0)[:180]
+    none = re.search(r"no english required|english not required|英語不問", text, re.I)
+    if none:
+        return "none", none.group(0)
+    return None, None
+
+
+def detect_employment_from_text(text: str) -> tuple[str | None, str | None]:
     checks = [
-        (r"english (is )?mandatory|must.*(english)|business english required|英語必須|英語が必須", "mandatory"),
-        (r"english preferred|英語尚可|英語があれば", "preferred"),
-        (r"no english required|english not required|英語不問", "none"),
+        (r"インターンシップ|インターン|\bintern(?:ship)?\b", "intern"),
+        (r"アルバイト|パートタイム|part[- ]time", "part_time"),
+        (r"業務委託|フリーランス|\bcontractor\b", "contract"),
+        (r"正社員|full[- ]time", "full_time"),
     ]
     for pattern, value in checks:
         match = re.search(pattern, text, re.I)
@@ -220,13 +281,21 @@ def detect_english(text: str) -> tuple[str | None, str | None]:
     return None, None
 
 
-def detect_graduate(text: str) -> tuple[str | None, bool, str | None, str]:
+def detect_graduate(text: str, *, title: str | None = None, employment_type: str | None = None) -> tuple[str | None, bool, str | None, str]:
+    blob = f"{title or ''} {text}"
+    internish = (employment_type or "").lower() in {"intern", "internship"} or bool(
+        re.search(r"intern(?:ship)?|インターン", blob, re.I)
+    )
     years = re.findall(r"(2[0-9])\s*卒", text)
     unique = sorted(set(years))
+    if internish and re.search(r"FY\s*27|FY27", blob, re.I) and not unique:
+        return None, False, None, "unknown"
     if len(unique) > 1:
         return None, True, " / ".join(f"{year}卒" for year in unique), "conflicting"
     if unique:
         return f"20{unique[0]}", True, f"{unique[0]}卒", "accepted"
+    if internish:
+        return None, False, None, "unknown"
     match = re.search(r"新卒|new graduate|fresh graduate", text, re.I)
     if match:
         return None, True, match.group(0), "accepted"
@@ -271,15 +340,76 @@ def detect_stack(text: str, extra: list[str] | None = None) -> list[str]:
 
 def detect_remote(text: str) -> tuple[str | None, str | None]:
     checks = [
-        (r"full remote|fully remote|フルリモート|完全リモート", "remote"),
-        (r"partial(?:ly)? remote|一部リモート|ハイブリッド|hybrid", "hybrid"),
-        (r"no remote|office-based|出社必須|リモート不可", "onsite"),
+        (
+            r"remote is not eligible|remote (?:is )?not (?:allowed|eligible)|"
+            r"during the internship,\s*remote is not eligible|"
+            r"原則オンサイト|on-site internship|onsite internship|"
+            r"must be available for a .{0,60}on-?site|"
+            r"出社必須|no remote|office-based|リモート不可",
+            "onsite",
+        ),
+        (
+            r"requiring your presence onsite|onsite \d+ days per week|週\d日出社",
+            "hybrid_required",
+        ),
+        (r"full remote|fully remote|フルリモート|完全リモート|原則リモート|原則テレワーク", "remote"),
+        (r"partial(?:ly)? remote|一部リモート|ハイブリッド|\bhybrid\b", "hybrid"),
     ]
     for pattern, mode in checks:
         match = re.search(pattern, text, re.I)
         if match:
             return mode, match.group(0)
     return None, None
+
+
+def detect_internship_dates(text: str) -> tuple[date | None, date | None, str | None, str | None]:
+    start = None
+    start_quote = None
+    deadline = None
+    deadline_quote = None
+    start_match = re.search(
+        r"(?:Start date|開始日)\s*[:：]\s*([A-Za-z]+ \d{1,2}, \d{4}|\d{4}年\d{1,2}月\d{1,2}日)",
+        text,
+        re.I,
+    )
+    if start_match:
+        start = _parse_human_date(start_match.group(1))
+        start_quote = start_match.group(0)
+    due_match = re.search(
+        r"(?:Tokyo-based Japanese students|東京在住の日本人学生)\s*[:：]\s*([A-Za-z]+ \d{1,2}, \d{4}|\d{4}年\d{1,2}月\d{1,2}日)",
+        text,
+        re.I,
+    )
+    if due_match:
+        deadline = _parse_human_date(due_match.group(1))
+        deadline_quote = due_match.group(0)
+    if deadline is None:
+        generic = re.search(
+            r"(?:FINAL APPLICATION DUE DATES|応募締切)[^\n]{0,80}(\d{4}年\d{1,2}月\d{1,2}日|[A-Za-z]+ \d{1,2}, \d{4})",
+            text,
+            re.I,
+        )
+        if generic:
+            deadline = _parse_human_date(generic.group(1))
+            deadline_quote = generic.group(0)
+    return start, deadline, start_quote, deadline_quote
+
+
+def _parse_human_date(value: str) -> date | None:
+    text = (value or "").strip()
+    ja = re.fullmatch(r"(\d{4})年(\d{1,2})月(\d{1,2})日", text)
+    if ja:
+        return date(int(ja.group(1)), int(ja.group(2)), int(ja.group(3)))
+    months = {
+        "january": 1, "february": 2, "march": 3, "april": 4, "may": 5, "june": 6,
+        "july": 7, "august": 8, "september": 9, "october": 10, "november": 11, "december": 12,
+    }
+    en = re.fullmatch(r"([A-Za-z]+)\s+(\d{1,2}),\s+(\d{4})", text)
+    if en:
+        month = months.get(en.group(1).lower())
+        if month:
+            return date(int(en.group(3)), month, int(en.group(2)))
+    return parse_iso_date(text)
 
 
 def parse_iso_date(value: str | None) -> date | None:

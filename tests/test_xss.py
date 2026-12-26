@@ -27,7 +27,7 @@ def test_api_strips_unsafe_job_and_fact_urls(client, db, clean_jobs) -> None:
         url=MALICIOUS_LINK,
         title=MALICIOUS_TITLE,
         company='<svg onload=alert(1)>',
-        status="open",
+        status="active",
         last_seen_at=datetime.now(timezone.utc),
         description_text=MALICIOUS_QUOTE,
         stack=["<img src=x onerror=alert(1)>"],

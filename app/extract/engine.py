@@ -11,8 +11,10 @@ from app.extract.rules import (
     Extraction,
     add_fact,
     detect_english,
+    detect_employment_from_text,
     detect_experience,
     detect_graduate,
+    detect_internship_dates,
     detect_japanese_level,
     detect_jlpt,
     detect_remote,
@@ -63,14 +65,16 @@ def extract_from_html(html: str, url: str, source_slug: str) -> Extraction | Non
     _extract_salary(extraction, nuxt, posting, description, rule_text)
     _extract_work_mode(extraction, nuxt, posting, rule_text)
     _extract_languages(extraction, nuxt, rule_text)
+    _extract_employment(extraction, nuxt, posting, rule_text)
     _extract_graduate(extraction, rule_text)
     _extract_experience(extraction, nuxt, rule_text)
-    _extract_employment(extraction, nuxt, posting, rule_text)
     _extract_dates(extraction, posting, rule_text)
     _extract_stack(extraction, nuxt, rule_text)
     apply_structured_location_hints(extraction, nuxt.get("candidate_location"), nuxt.get("remote_level"))
     _extract_visa_structured(extraction, nuxt)
+    structured_visa = extraction.visa_coe_support
     apply_eligibility(extraction, rule_text)
+    _merge_visa_signals(extraction, structured_visa)
     if extraction.work_location is None and extraction.location:
         extraction.work_location = extraction.location
     return extraction
@@ -107,14 +111,14 @@ def _extract_salary(extraction: Extraction, nuxt: dict, posting: dict, descripti
         path = None
     extraction.salary_min = int(salary_min) if salary_min else None
     extraction.salary_max = int(salary_max) if salary_max else None
+    period, period_quote = detect_salary_period(description)
+    if not period:
+        period, period_quote = detect_salary_period(rule_text)
+    if period and not extraction.salary_period:
+        extraction.salary_period = period
+        add_fact(extraction, "salary_period", period, period_quote, 0.8, raw_value=period_quote)
     if extraction.salary_min or extraction.salary_max:
         extraction.salary_raw = raw
-        period, period_quote = detect_salary_period(description)
-        if not period:
-            period, period_quote = detect_salary_period(rule_text)
-        if period and not extraction.salary_period:
-            extraction.salary_period = period
-            add_fact(extraction, "salary_period", period, period_quote, 0.8, raw_value=period_quote)
         quote = visible_quote(description, raw) if raw and method == "description_rule" else visible_quote(description, "¥")
         add_fact(
             extraction,
@@ -179,10 +183,16 @@ def _extract_work_mode(extraction: Extraction, nuxt: dict, posting: dict, descri
     else:
         mode, quote = detect_remote(description)
         if mode:
-            extraction.work_mode = mode
-            extraction.remote_level = REMOTE_LEVEL_MAP[mode]
-            add_fact(extraction, "work_mode", mode, quote, 0.85, raw_value=quote)
-            add_fact(extraction, "remote_level", extraction.remote_level, quote, 0.85)
+            attendance = mode
+            mapped = "hybrid" if mode == "hybrid_required" else mode
+            extraction.attendance = attendance
+            extraction.work_mode = mapped
+            extraction.remote_level = REMOTE_LEVEL_MAP.get(mapped)
+            extraction.labels["attendance"] = attendance
+            add_fact(extraction, "work_mode", mapped, quote, 0.85, raw_value=quote)
+            add_fact(extraction, "attendance", attendance, quote, 0.88, raw_value=quote)
+            if extraction.remote_level:
+                add_fact(extraction, "remote_level", extraction.remote_level, quote, 0.85)
     if posting.get("jobLocationType") == "TELECOMMUTE" and not extraction.work_mode:
         extraction.work_mode = "remote"
         extraction.remote_level = "full"
@@ -236,17 +246,19 @@ def _extract_languages(extraction: Extraction, nuxt: dict, description: str) -> 
         # Structured English level is a requirement signal, not a JLPT inference.
         if mapped:
             extraction.english_requirement = mapped
-            add_fact(
-                extraction,
-                "english_requirement",
-                mapped,
-                visible_quote(description, "English"),
-                0.78,
-                json_path="nuxt.english_level_enum",
-                structured_value=english_enum,
-                extraction_method="structured_nuxt",
-                claim_kind="inferred",
-            )
+            context_quote = detect_english(description)[1]
+            if context_quote:
+                add_fact(
+                    extraction,
+                    "english_requirement",
+                    mapped,
+                    context_quote,
+                    0.78,
+                    json_path="nuxt.english_level_enum",
+                    structured_value=english_enum,
+                    extraction_method="structured_nuxt",
+                    claim_kind="inferred",
+                )
     level, quote = detect_english(description)
     if level and quote:
         extraction.english_requirement = level
@@ -254,7 +266,11 @@ def _extract_languages(extraction: Extraction, nuxt: dict, description: str) -> 
 
 
 def _extract_graduate(extraction: Extraction, description: str) -> None:
-    year, is_new_grad, quote, status = detect_graduate(description)
+    year, is_new_grad, quote, status = detect_graduate(
+        description,
+        title=extraction.title,
+        employment_type=extraction.employment_type,
+    )
     extraction.graduate_year = year
     extraction.graduation_cohort = year
     extraction.is_new_grad = is_new_grad
@@ -293,6 +309,21 @@ def _extract_experience(extraction: Extraction, nuxt: dict, description: str) ->
         add_fact(extraction, "experience_kind", kind, kind_quote, 0.8, raw_value=kind_quote)
 
 
+def _employment_quote(description: str, mapped: str, raw: str) -> str:
+    needles = {
+        "intern": ("Internship", "internship", "Intern", "intern", "インターンシップ", "インターン"),
+        "full_time": ("full-time", "Full-time", "Full Time", "正社員"),
+        "part_time": ("part-time", "Part-time", "アルバイト", "パート"),
+        "contract": ("Contractor", "contract", "業務委託"),
+        "temporary": ("Temporary", "temporary"),
+    }.get(mapped, ())
+    for needle in needles:
+        quote = visible_quote(description, needle)
+        if quote:
+            return quote
+    return raw
+
+
 def _extract_employment(extraction: Extraction, nuxt: dict, posting: dict, description: str) -> None:
     raw = nuxt.get("employment_type") or posting.get("employmentType")
     if isinstance(raw, str) and raw in EMPLOYMENT_MAP:
@@ -303,12 +334,17 @@ def _extract_employment(extraction: Extraction, nuxt: dict, posting: dict, descr
             extraction,
             "employment_type",
             extraction.employment_type,
-            visible_quote(description, "full-time") or visible_quote(description, "Full-time"),
+            _employment_quote(description, extraction.employment_type, raw),
             0.93,
             json_path=path,
             structured_value=raw,
             extraction_method=method,
         )
+    elif not extraction.employment_type:
+        detected, quote = detect_employment_from_text(description)
+        if detected and quote:
+            extraction.employment_type = detected
+            add_fact(extraction, "employment_type", detected, quote, 0.8, raw_value=quote)
     hours = _search(description, r"\d{1,2}:\d{2}\s*[~〜-]\s*\d{1,2}:\d{2}|フレックス|flex(?:ible)? hours|working hours")
     if hours:
         extraction.working_hours = hours
@@ -344,6 +380,15 @@ def _extract_dates(extraction: Extraction, posting: dict, description: str) -> N
             structured_value=str(posting.get("jobStartDate")),
             extraction_method="structured_jsonld",
         )
+    intern_start, intern_deadline, start_quote, deadline_quote = detect_internship_dates(description)
+    if intern_start and not extraction.start_date:
+        extraction.start_date = intern_start
+        add_fact(extraction, "start_date", intern_start.isoformat(), start_quote, 0.84, raw_value=start_quote)
+    if intern_deadline and not extraction.deadline:
+        extraction.deadline = intern_deadline
+        extraction.deadline_status = "expired" if intern_deadline < date.today() else "open"
+        add_fact(extraction, "deadline", intern_deadline.isoformat(), deadline_quote, 0.84, raw_value=deadline_quote)
+        add_fact(extraction, "deadline_status", extraction.deadline_status, intern_deadline.isoformat(), 0.8, claim_kind="inferred")
 
 
 def _extract_stack(extraction: Extraction, nuxt: dict, description: str) -> None:
@@ -405,6 +450,27 @@ def _location(nuxt: dict, posting: dict) -> str | None:
         if isinstance(address, dict):
             return address.get("addressLocality") or address.get("addressRegion")
     return None
+
+
+def _merge_visa_signals(extraction: Extraction, structured_visa: str) -> None:
+    text_visa = extraction.visa_coe_support
+    decisive = {"yes", "no"}
+    if structured_visa in decisive and text_visa in decisive and structured_visa != text_visa:
+        extraction.visa_coe_support = "conflicting"
+        add_fact(
+            extraction,
+            "visa_coe_support",
+            "conflicting",
+            f"structured:{structured_visa} | text:{text_visa}",
+            0.9,
+            status="conflicting",
+        )
+        return
+    if text_visa in {None, "", "unknown"} and structured_visa in decisive:
+        extraction.visa_coe_support = structured_visa
+        return
+    if structured_visa in decisive and text_visa == structured_visa:
+        extraction.visa_coe_support = structured_visa
 
 
 def _work_mode_quote(text: str, mode: str | None) -> str | None:

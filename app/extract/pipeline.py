@@ -60,8 +60,17 @@ def apply_extraction(db: Session, job: Job, extraction: Extraction) -> None:
     job.deadline_status = extraction.deadline_status
     job.stack = extraction.stack
     job.description_text = extraction.description_text
-    job.labels = extraction.labels
-    db.query(JobFact).filter(JobFact.job_id == job.id).delete()
+    claims = _unique_claims(extraction.facts)
+    job.labels = {
+        **(job.labels or {}),
+        **(extraction.labels or {}),
+        "claims": claims,
+        "attendance": extraction.attendance or (extraction.labels or {}).get("attendance") or extraction.work_mode,
+    }
+    db.query(JobFact).filter(JobFact.job_id == job.id, JobFact.is_current.is_(True)).update(
+        {"is_current": False},
+        synchronize_session=False,
+    )
     for fact in extraction.facts:
         db.add(
             JobFact(
@@ -74,9 +83,34 @@ def apply_extraction(db: Session, job: Job, extraction: Extraction) -> None:
                 json_path=fact.json_path,
                 structured_value=fact.structured_value,
                 extraction_method=fact.extraction_method,
-                claim_kind=fact.claim_kind,
+                claim_kind=fact.claim_kind or "evidence",
                 status=fact.status,
                 observed_at=fact.observed_at,
                 source_url=job.url,
+                is_current=True,
             )
         )
+
+
+def _unique_claims(facts) -> dict:
+    grouped: dict[str, list] = {}
+    for fact in facts:
+        grouped.setdefault(fact.field, []).append(fact)
+    claims: dict[str, dict] = {}
+    for field_name, items in grouped.items():
+        values = {item.value for item in items}
+        claims[field_name] = {
+            "value": next(iter(values)) if len(values) == 1 else "conflicting",
+            "sources": [
+                {
+                    "value": item.value,
+                    "method": item.extraction_method,
+                    "quote": (item.quote or "")[:180],
+                    "json_path": item.json_path,
+                    "status": item.status,
+                }
+                for item in items
+            ],
+            "contradiction": len(values) > 1,
+        }
+    return claims

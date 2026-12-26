@@ -18,6 +18,9 @@ def init_db() -> None:
     upgrade_database()
     with SessionLocal() as db:
         seed_sources(db)
+        from app.security.users import bootstrap_owner
+
+        bootstrap_owner(db)
         db.commit()
 
 
@@ -25,6 +28,9 @@ def seed_sources(db: Session) -> None:
     defaults = [
         ("japan_dev", "Japan Dev", "https://japan-dev.com"),
         ("tokyo_dev", "TokyoDev", "https://www.tokyodev.com"),
+        ("lever", "Lever Postings API", "https://api.lever.co"),
+        ("greenhouse", "Greenhouse Job Board API", "https://boards-api.greenhouse.io"),
+        ("manual", "Manual import", "https://localhost"),
     ]
     existing = {row.slug for row in db.query(Source).all()}
     for slug, name, base_url in defaults:

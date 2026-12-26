@@ -2,8 +2,25 @@ import re
 
 from sqlalchemy.orm import Session
 
-from app.config import get_settings
-from app.db.models import Job, JobEmbedding
+from app.db.models import Job
+
+ROLE_ALIASES = (
+    ("ソフトウェアエンジニア", "software engineer"),
+    ("マシーンラーニングプラットフォームエンジニア", "machine learning platform engineer"),
+    ("機械学習エンジニア", "machine learning engineer"),
+    ("データエンジニア", "data engineer"),
+    ("リサーチサイエンティスト", "research scientist"),
+    ("リサーチエンジニア", "research engineer"),
+    ("組込みソフトウェアエンジニア", "embedded software engineer"),
+    ("ジュニア", "junior"),
+    ("インターンシップ", "internship"),
+    ("インターン", "intern"),
+)
+
+STRIP_MARKERS = re.compile(
+    r"\bfy\s*27\b|\bintern(?:ship)?\b|インターンシップ|インターン",
+    re.I,
+)
 
 
 def normalize_title(title: str) -> str:
@@ -19,43 +36,83 @@ def normalize_company(company: str) -> str:
     return re.sub(r"\s+", " ", value).strip()
 
 
+def location_bucket(location: str | None) -> str:
+    blob = (location or "").lower()
+    if any(marker in blob for marker in ("tokyo", "東京", "日本橋")):
+        return "tokyo"
+    if any(marker in blob for marker in ("japan", "日本", "osaka", "大阪")):
+        return "japan"
+    return re.sub(r"\s+", " ", blob).strip()
+
+
+def intern_flag(job: Job) -> bool:
+    blob = f"{job.title or ''} {job.employment_type or ''}".lower()
+    return "intern" in blob or "インターン" in blob
+
+
+def role_tokens(title: str) -> set[str]:
+    mapped = title or ""
+    for source, dest in ROLE_ALIASES:
+        mapped = mapped.replace(source, f" {dest} ")
+    mapped = STRIP_MARKERS.sub(" ", mapped.lower())
+    tokens = set(re.findall(r"[a-z][a-z0-9+#]{1,}", mapped))
+    tokens -= {"the", "and", "for", "with"}
+    return tokens
+
+
+def bilingual_role_key(job: Job) -> tuple | None:
+    tokens = role_tokens(job.title or "")
+    if len(tokens) < 3:
+        return None
+    return (
+        job.source_id,
+        normalize_company(job.company or ""),
+        intern_flag(job),
+        location_bucket(job.location),
+        tuple(sorted(tokens)),
+    )
+
+
 def mark_duplicates(db: Session) -> int:
-    jobs = db.query(Job).filter(Job.status == "open").order_by(Job.id.asc()).all()
+    jobs = db.query(Job).filter(Job.status.in_(["active", "open", "suspected_closed"])).order_by(Job.id.asc()).all()
     marked = 0
-    seen: dict[tuple[str, str], Job] = {}
+    seen: dict[tuple[str, str, str], Job] = {}
     for job in jobs:
         job.duplicate_of_id = None
-        key = (normalize_company(job.company), normalize_title(job.title))
+        key = (normalize_company(job.company), normalize_title(job.title), (job.location or "").strip().lower())
         if key in seen:
             job.duplicate_of_id = seen[key].id
+            job.labels = {**(job.labels or {}), "duplicate_reason": "exact_title"}
             marked += 1
         else:
             seen[key] = job
 
-    threshold = get_settings().duplicate_similarity_threshold
-    embeddings = {
-        row.job_id: row.embedding
-        for row in db.query(JobEmbedding).all()
-        if row.embedding is not None
-    }
-    open_jobs = [job for job in jobs if job.duplicate_of_id is None]
-    for i, left in enumerate(open_jobs):
-        left_vec = embeddings.get(left.id)
-        if left_vec is None:
+    groups: dict[tuple, Job] = {}
+    for job in jobs:
+        if job.duplicate_of_id is not None:
             continue
-        for right in open_jobs[i + 1 :]:
-            if right.duplicate_of_id is not None:
+        key = bilingual_role_key(job)
+        if key is None:
+            continue
+        tokens = set(key[-1])
+        matched = None
+        for existing_key, canonical in groups.items():
+            if existing_key[:-1] != key[:-1]:
                 continue
-            if normalize_company(left.company) != normalize_company(right.company):
+            other = set(existing_key[-1])
+            if not tokens or not other:
                 continue
-            if title_overlap(left.title, right.title) < 0.6:
-                continue
-            right_vec = embeddings.get(right.id)
-            if right_vec is None:
-                continue
-            if cosine(left_vec, right_vec) >= threshold:
-                right.duplicate_of_id = left.id
-                marked += 1
+            overlap = len(tokens & other) / len(tokens | other)
+            if overlap >= 0.8 and len(tokens & other) >= 3:
+                matched = canonical
+                break
+        if matched is not None:
+            job.duplicate_of_id = matched.id
+            job.labels = {**(job.labels or {}), "duplicate_reason": "bilingual_role", "role_key": " ".join(key[-1])}
+            marked += 1
+        else:
+            groups[key] = job
+            job.labels = {**(job.labels or {}), "role_key": " ".join(key[-1])}
     return marked
 
 
@@ -65,10 +122,3 @@ def title_overlap(left: str, right: str) -> float:
     if not left_tokens or not right_tokens:
         return 0.0
     return len(left_tokens & right_tokens) / len(left_tokens | right_tokens)
-
-
-def cosine(left: list[float], right: list[float]) -> float:
-    if not left or not right or len(left) != len(right):
-        return 0.0
-    dot = sum(a * b for a, b in zip(left, right, strict=True))
-    return float(dot)

@@ -35,7 +35,7 @@ def _norm(value):
 
 
 def run_benchmark() -> dict:
-    stats = {field: {"tp": 0, "fp": 0, "fn": 0, "support": 0} for field in FIELDS}
+    stats = {field: {"tp": 0, "fp": 0, "fn": 0, "tn": 0, "support": 0, "unknown_labels": 0} for field in FIELDS}
     failures = []
     for label in LABELS:
         html = (FIXTURES / label["file"]).read_text(encoding="utf-8")
@@ -47,8 +47,12 @@ def run_benchmark() -> dict:
             actual = _norm(predicted.get(field))
             expected_n = _norm(expected)
             stats[field]["support"] += 1
+            if expected_n is None:
+                stats[field]["unknown_labels"] += 1
             if actual == expected_n:
-                if expected_n is not None:
+                if expected_n is None:
+                    stats[field]["tn"] += 1
+                else:
                     stats[field]["tp"] += 1
             else:
                 failures.append(
@@ -63,7 +67,17 @@ def run_benchmark() -> dict:
                     stats[field]["fp"] += 1
                 if expected_n is not None:
                     stats[field]["fn"] += 1
-    report = {"fields": {}, "failures": failures, "fixtures": len(LABELS)}
+    report = {
+        "fields": {},
+        "failures": failures,
+        "fixtures": len(LABELS),
+        "counting": {
+            "support": "Labeled fixture-field pairs, including expected null/unknown.",
+            "tp": "Expected non-null value matched.",
+            "tn": "Expected null/unknown matched; excluded from precision/recall.",
+            "precision_recall": "Computed only from tp/fp/fn. Fixture scores are not production accuracy.",
+        },
+    }
     for field, row in stats.items():
         precision = row["tp"] / (row["tp"] + row["fp"]) if (row["tp"] + row["fp"]) else None
         recall = row["tp"] / (row["tp"] + row["fn"]) if (row["tp"] + row["fn"]) else None

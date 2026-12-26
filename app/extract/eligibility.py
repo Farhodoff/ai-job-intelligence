@@ -28,6 +28,9 @@ def apply_eligibility(extraction: Extraction, description: str) -> None:
             r"apply from abroad",
             r"overseas applicants? (may|can) apply",
             r"海外から応募",
+            r"海外居住者の応募も受け付け",
+            r"海外在住の留学生",
+            r"international students",
         ],
     )
     apply_deny = _first(text, [r"applications? (only )?from japan", r"日本国内からの応募のみ"])
@@ -51,6 +54,8 @@ def apply_eligibility(extraction: Extraction, description: str) -> None:
             r"海外勤務可能",
             r"海外在住可",
             r"fully remote worldwide",
+            r"世界中のどこでも",
+            r"アジア各国在住の.{0,20}学生さんも長期で勤務",
         ],
     )
     work_deny = _first(
@@ -62,8 +67,8 @@ def apply_eligibility(extraction: Extraction, description: str) -> None:
             r"residents only",
             r"Japan residents only",
             r"anywhere in Japan",
-            r"国内在住",
-            r"日本在住",
+            r"日本国内在住者のみ",
+            r"日本在住者のみ",
             r"海外不可",
             r"relocate to Japan",
             r"relocation to Japan required",
@@ -124,7 +129,17 @@ def apply_eligibility(extraction: Extraction, description: str) -> None:
     visa_yes_text = text
     for pattern in visa_no_patterns:
         visa_yes_text = re.sub(pattern, " ", visa_yes_text, flags=re.I)
-    visa_yes = _first(visa_yes_text, [r"visa sponsorship", r"sponsor(?:s|ing)? visas?", r"COE support", r"在留資格", r"ビザサポート"])
+    visa_yes = _first(
+        visa_yes_text,
+        [
+            r"visa sponsorship (is )?(available|provided|offered|possible)",
+            r"(?:we|they|company) (?:will |can )?sponsor(?:s|ing)? visas?",
+            r"sponsor(?:s|ing)? visas?",
+            r"visa support",
+            r"COE support",
+            r"ビザサポート(?:あり)?",
+        ],
+    )
     extraction.visa_coe_support = _state_from_hits(visa_yes, visa_no)
     if visa_yes and visa_no:
         extraction.visa_coe_support = CONFLICTING

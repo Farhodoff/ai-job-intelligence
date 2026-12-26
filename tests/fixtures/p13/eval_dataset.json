@@ -1,0 +1,204 @@
+{
+  "note": "Independent labeled fixture set for P1.3. Tuning and held-out splits are separate. This is not production accuracy.",
+  "tuning": {
+    "queries": [
+      {
+        "id": "tune-en-python",
+        "lang": "en",
+        "q": "Python backend engineer",
+        "relevant": ["py-backend"],
+        "irrelevant": ["jp-sales", "closed-python"]
+      },
+      {
+        "id": "tune-ja-backend",
+        "lang": "ja",
+        "q": "バックエンドエンジニア",
+        "relevant": ["ja-backend"],
+        "irrelevant": ["jp-sales"]
+      }
+    ]
+  },
+  "held_out": {
+    "queries": [
+      {
+        "id": "hold-en-voice",
+        "lang": "en",
+        "q": "voice AI engineer",
+        "relevant": ["voice-ai"],
+        "irrelevant": ["jp-sales", "firmware"]
+      },
+      {
+        "id": "hold-ja-ai",
+        "lang": "ja",
+        "q": "人工知能エンジニア",
+        "relevant": ["voice-ai"],
+        "irrelevant": ["jp-sales"]
+      },
+      {
+        "id": "hold-en-qa",
+        "lang": "en",
+        "q": "QA engineer fintech",
+        "relevant": ["qa-fintech"],
+        "irrelevant": ["firmware"]
+      }
+    ],
+    "profiles": [
+      {
+        "id": "hold-uz-n2-entry",
+        "profile": {
+          "graduation_cohort": "27卒",
+          "current_student": true,
+          "skills": ["Python", "backend", "AI"],
+          "professional_experience_years": 0,
+          "jlpt": "N2",
+          "english": "unavailable",
+          "country": "Uzbekistan",
+          "desired_work_mode": "remote",
+          "desired_employment": "internship",
+          "seniority": "entry-level"
+        },
+        "expected": {
+          "n1-english-japan": "incompatible",
+          "intern-python-unknown-remote": "needs_verification",
+          "closed-python": "incompatible"
+        }
+      },
+      {
+        "id": "hold-japan-n1-english",
+        "profile": {
+          "graduation_cohort": "26卒",
+          "current_student": false,
+          "skills": ["Python"],
+          "professional_experience_years": 6,
+          "jlpt": "N1",
+          "english": "business",
+          "country": "Japan",
+          "desired_work_mode": "hybrid",
+          "seniority": "senior"
+        },
+        "expected": {
+          "n1-english-japan": "needs_verification"
+        }
+      }
+    ]
+  },
+  "jobs": [
+    {
+      "key": "py-backend",
+      "title": "Python Backend Engineer",
+      "company": "Alpha",
+      "description_text": "Build APIs with Python and FastAPI. Backend services.",
+      "stack": ["Python", "FastAPI"],
+      "japanese_level": "conversational",
+      "english_requirement": "optional",
+      "experience_min_years": 1,
+      "employment_type": "full_time",
+      "overseas_employment": "unknown",
+      "status": "active"
+    },
+    {
+      "key": "ja-backend",
+      "title": "バックエンドエンジニア",
+      "company": "Beta",
+      "description_text": "Pythonを使ったバックエンド開発。サーバーサイド。",
+      "stack": ["Python"],
+      "japanese_level": "business",
+      "jlpt_level": "n2",
+      "english_requirement": "optional",
+      "experience_min_years": 1,
+      "status": "active"
+    },
+    {
+      "key": "voice-ai",
+      "title": "Voice AI Engineer",
+      "company": "90dS",
+      "description_text": "人工知能と音声LLM。Voice AI engineer building speech systems.",
+      "stack": ["AI", "LLM"],
+      "japanese_level": "conversational",
+      "english_requirement": "mandatory",
+      "experience_min_years": 5,
+      "seniority": "senior",
+      "uzbekistan_eligibility": "no",
+      "overseas_employment": "no",
+      "status": "active"
+    },
+    {
+      "key": "jp-sales",
+      "title": "法人営業",
+      "company": "Sales KK",
+      "description_text": "国内営業。Japanese sales role in Tokyo.",
+      "stack": [],
+      "japanese_level": "native",
+      "english_requirement": "none",
+      "status": "active"
+    },
+    {
+      "key": "firmware",
+      "title": "Firmware Engineer C++",
+      "company": "Device",
+      "description_text": "Embedded C++ firmware and motor control.",
+      "stack": ["C++", "Embedded"],
+      "english_requirement": "mandatory",
+      "experience_min_years": 10,
+      "seniority": "senior",
+      "status": "active"
+    },
+    {
+      "key": "qa-fintech",
+      "title": "QA Engineer Fintech",
+      "company": "Bank",
+      "description_text": "QA engineer for fintech payments in Tokyo.",
+      "stack": ["QA", "Java"],
+      "japanese_level": "business",
+      "jlpt_level": "n2",
+      "english_requirement": "mandatory",
+      "status": "active"
+    },
+    {
+      "key": "n1-english-japan",
+      "title": "Senior AI Engineer",
+      "company": "Tokyo AI",
+      "description_text": "Native Japanese and mandatory English. Must already live in Japan.",
+      "stack": ["AI", "Python"],
+      "japanese_level": "native",
+      "jlpt_level": "n1",
+      "english_requirement": "mandatory",
+      "experience_min_years": 5,
+      "seniority": "senior",
+      "uzbekistan_eligibility": "no",
+      "overseas_employment": "no",
+      "overseas_application": "yes",
+      "status": "active"
+    },
+    {
+      "key": "intern-python-unknown-remote",
+      "title": "Python Internship",
+      "company": "Remote Lab",
+      "description_text": "Internship for Python backend. Apply from anywhere. Fully remote worldwide.",
+      "stack": ["Python", "backend"],
+      "japanese_level": "none",
+      "english_requirement": "none",
+      "experience_min_years": 0,
+      "employment_type": "internship",
+      "is_new_grad": true,
+      "graduation_cohort": "27卒",
+      "remote_level": "full",
+      "overseas_application": "yes",
+      "overseas_employment": "yes",
+      "overseas_ok": "yes",
+      "payment_contract_eligibility": "unknown",
+      "uzbekistan_eligibility": "unknown",
+      "status": "active"
+    },
+    {
+      "key": "closed-python",
+      "title": "Python Backend Engineer Closed",
+      "company": "Old Co",
+      "description_text": "Python backend role that is closed.",
+      "stack": ["Python"],
+      "english_requirement": "none",
+      "japanese_level": "none",
+      "status": "closed"
+    }
+  ]
+}

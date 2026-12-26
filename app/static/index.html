@@ -4,112 +4,157 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AI Job Intelligence</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/styles.css?v=p22">
 </head>
 <body>
-  <div class="page">
-    <header class="top">
+  <a class="skip-link" href="#jobList">Natijalarga o‘tish</a>
+  <div class="app">
+    <header class="topbar">
       <div>
-        <p class="eyebrow">Yaponiya vakansiyalari tahlilchisi</p>
+        <p class="eyebrow">Ish intellekti</p>
         <h1>AI Job Intelligence</h1>
-        <p class="lede">Stack, maosh, til va xorijdan ishlash shartlari manba iqtibosi bilan.</p>
+        <p class="lede">Yaponcha e’lonlar, asl dalillar. Moslik balli ishga olish ehtimoli emas.</p>
       </div>
       <div class="top-actions">
-        <a class="ghost" href="/docs">API docs</a>
+        <p id="healthLine" class="health">Yuklanmoqda…</p>
+        <a class="ghost" href="/docs">API</a>
         <label class="token-field">
-          Admin token
+          Admin token (saqlanmaydi)
           <input id="adminToken" type="password" autocomplete="off" spellcheck="false">
         </label>
-        <button id="ingestBtn" type="button">Yig‘ishni boshlash</button>
+        <button id="ingestBtn" type="button">Yig‘ish</button>
+        <span id="userLabel" class="muted"></span>
+        <button id="logoutBtn" type="button" class="ghost" hidden>Chiqish</button>
       </div>
     </header>
 
-    <section class="demo" id="demoSection">
-      <div class="section-head">
-        <h2>フルリモート va 海外勤務可能</h2>
-        <p>To‘liq remote yoki chet eldan ariza yorlig‘i har doim ham xorijdan ishlash mumkin degani emas.</p>
-      </div>
-      <div id="demoList" class="demo-list"></div>
-    </section>
+    <section id="metrics" class="metrics" aria-label="Inventar sonlari"></section>
+    <p id="metricsNote" class="hint">Sonlar API dan. Takroriy yozuvlar unique vakansiya emas.</p>
 
     <section class="workspace">
-      <aside class="filters">
-        <h2>Filtrlar</h2>
-        <label>
-          Qidiruv
-          <input id="searchInput" type="search" placeholder="voice LLM, firmware, Python">
-        </label>
-        <label>
-          Manba
-          <select id="sourceFilter">
-            <option value="">Barchasi</option>
-            <option value="japan_dev">Japan Dev</option>
-            <option value="tokyo_dev">TokyoDev</option>
+      <aside class="sidebar" aria-label="Profil va qidiruv">
+        <h2>Profil</h2>
+        <label>Bitiruv kohorti
+          <select id="cohortInput">
+            <option value="27卒" selected>27卒</option>
+            <option value="26卒">26卒</option>
+            <option value="28卒">28卒</option>
           </select>
         </label>
-        <label>
-          Stack
-          <input id="stackFilter" type="text" placeholder="Python">
+        <label>JLPT
+          <select id="jlptInput">
+            <option value="N2" selected>N2</option>
+            <option value="N3">N3</option>
+            <option value="N1">N1</option>
+            <option value="">Noma’lum</option>
+          </select>
         </label>
-        <label>
-          Minimal maosh (¥)
-          <input id="salaryFilter" type="number" min="0" step="500000" placeholder="6000000">
-        </label>
-        <label>
-          Yapon tili
-          <select id="japaneseFilter">
-            <option value="">Barchasi</option>
-            <option value="none">Talab qilinmaydi</option>
+        <label>Ingliz tili
+          <select id="englishInput">
+            <option value="unavailable" selected>Yo‘q / ishlatilmaydi</option>
             <option value="conversational">Suhbat</option>
             <option value="business">Biznes</option>
-            <option value="n2">N2</option>
-            <option value="n1">N1</option>
-          </select>
-        </label>
-        <label>
-          Remote
-          <select id="remoteFilter">
-            <option value="">Barchasi</option>
-            <option value="full">Full</option>
-            <option value="partial">Partial</option>
-            <option value="none">Office</option>
-          </select>
-        </label>
-        <label>
-          Xorijdan ishlash
-          <select id="overseasFilter">
-            <option value="">Barchasi</option>
-            <option value="yes">Mumkin</option>
-            <option value="no">Mumkin emas</option>
             <option value="unknown">Noma’lum</option>
           </select>
         </label>
-        <label>
-          Holat
-          <select id="statusFilter">
-            <option value="open">Ochiq</option>
-            <option value="closed">Yopilgan</option>
-            <option value="">Barchasi</option>
+        <label>Mamlakat
+          <select id="countryInput">
+            <option value="Uzbekistan" selected>O‘zbekiston</option>
+            <option value="Japan">Yaponiya</option>
           </select>
         </label>
-        <button id="applyFilters" type="button">Qo‘llash</button>
+        <fieldset class="segmented">
+          <legend>Ish joyi</legend>
+          <label><input type="radio" name="workPref" value="remote" checked> Faqat remote</label>
+          <label><input type="radio" name="workPref" value="relocate"> Ko‘chish mumkin</label>
+        </fieldset>
+        <label>Ko‘nikmalar
+          <input id="skillsInput" type="text" value="Python, backend, AI">
+        </label>
+        <label>Tajriba (yil)
+          <input id="expInput" type="number" min="0" step="0.5" value="0">
+        </label>
+        <label>Maosh kutish (¥ / yil)
+          <input id="salaryPrefInput" type="number" min="0" step="100000" value="4000000">
+        </label>
+        <label>Bandlik
+          <select id="employmentInput">
+            <option value="internship" selected>Internship</option>
+            <option value="full_time">To‘liq stavka</option>
+          </select>
+        </label>
+        <label class="check"><input id="monitorInput" type="checkbox"> Soatlik monitoring (opt-in)</label>
+        <label class="check"><input id="alertNvInput" type="checkbox"> NV ogohlantirish (noaniq)</label>
+        <button id="applyProfile" type="button">Profilni qo‘llash</button>
+        <button id="importLocalBtn" type="button" class="ghost">Mahalliy ma’lumotni import qilish</button>
+        <button id="resetPrefs" type="button" class="ghost">Profil va qisqa ro‘yxatni tozalash</button>
+
+        <h2>Qidiruv</h2>
+        <label>So‘rov (JA/EN)
+          <input id="searchInput" type="search" placeholder="Python インターン, backend">
+        </label>
+        <fieldset class="segmented">
+          <legend>Qidiruv usuli</legend>
+          <label><input type="radio" name="searchMode" value="semantic" checked> Semantic</label>
+          <label><input type="radio" name="searchMode" value="keyword"> Keyword</label>
+          <label><input type="radio" name="searchMode" value="hybrid"> Hybrid</label>
+        </fieldset>
+        <label>Manba
+          <select id="sourceFilter">
+            <option value="">Barchasi</option>
+            <option value="japan_dev">Japan Dev</option>
+            <option value="lever">Lever</option>
+            <option value="greenhouse">Greenhouse</option>
+            <option value="manual">Manual</option>
+            <option value="tokyo_dev">TokyoDev</option>
+          </select>
+        </label>
+        <label>Ish tartibi
+          <select id="modeFilter">
+            <option value="">Barchasi</option>
+            <option value="remote">Remote</option>
+            <option value="hybrid">Hybrid</option>
+            <option value="onsite">Onsite</option>
+          </select>
+        </label>
+        <label>Saralash
+          <select id="sortFilter">
+            <option value="score">Moslik balli</option>
+            <option value="deadline">Deadline</option>
+            <option value="updated">Yangilangan</option>
+            <option value="title">Sarlavha</option>
+          </select>
+        </label>
+        <button id="applyFilters" type="button">Qidirish</button>
       </aside>
 
-      <div class="results">
-        <div class="section-head">
-          <h2>Vakansiyalar</h2>
-          <p id="resultCount">Yuklanmoqda...</p>
+      <main class="results">
+        <div class="tabs" role="tablist">
+          <button type="button" id="tabVisible" role="tab" aria-selected="true">Mos / tekshirish</button>
+          <button type="button" id="tabRejected" role="tab" aria-selected="false">Rad etilgan</button>
+          <button type="button" id="tabShortlist" role="tab" aria-selected="false">Qisqa ro‘yxat</button>
+          <button type="button" id="tabInbox" role="tab" aria-selected="false">Bildirishnomalar</button>
         </div>
-        <div id="jobList" class="job-list"></div>
-      </div>
+        <p id="resultCount" class="section-meta">Yuklanmoqda…</p>
+        <p class="hint">Rad etilgan vakansiyalar alohida. Duplicate lar default ro‘yxatda yo‘q.</p>
+        <div id="statusBanner" class="banner" hidden></div>
+        <div id="jobList" class="job-list" tabindex="0"></div>
+      </main>
 
-      <article class="detail" id="jobDetail">
+      <article class="detail" id="jobDetail" aria-live="polite">
         <p class="empty">Tafsilot uchun vakansiyani tanlang.</p>
       </article>
     </section>
+  </div>
+  <div id="loginGate" class="login-gate" hidden>
+    <form id="loginForm" class="login-card">
+      <h2>Kirish</h2>
+      <p class="hint">Owner hisob. Ro‘yxatdan o‘tish yo‘q. Parol brauzerda saqlanmaydi.</p>
+      <label>Email <input id="loginEmail" type="email" autocomplete="username" required></label>
+      <label>Parol <input id="loginPassword" type="password" autocomplete="current-password" required></label>
+      <p id="loginError" class="banner error" hidden></p>
+      <button type="submit">Kirish</button>
+    </form>
   </div>
   <div id="toast" class="toast" hidden></div>
   <script src="/static/safe_dom.js"></script>

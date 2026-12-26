@@ -99,6 +99,23 @@ def test_unknown_uzbekistan_contract_and_payment() -> None:
     assert extraction.payment_contract_eligibility == "unknown"
 
 
+def test_job63_style_company_blurb_is_not_visa_conflict() -> None:
+    both_no = parse_source_job(
+        "japan_dev",
+        (FIXTURES / "visa_both_no.html").read_text(encoding="utf-8"),
+        "https://example.com/jobs/visa-both-no",
+    )
+    conflict = parse_source_job(
+        "japan_dev",
+        (FIXTURES / "visa_real_conflict.html").read_text(encoding="utf-8"),
+        "https://example.com/jobs/visa-real-conflict",
+    )
+    assert both_no is not None
+    assert both_no.visa_coe_support == "no"
+    assert conflict is not None
+    assert conflict.visa_coe_support == "conflicting"
+
+
 def test_negated_visa_sponsorship_is_not_conflicting() -> None:
     extraction = parse_source_job(
         "japan_dev",

@@ -16,7 +16,7 @@ def _store_job(db, slug: str, html: str, url: str, external_id: str) -> Job:
         url=url,
         title=extraction.title,
         company=extraction.company,
-        status="open",
+        status="active",
         last_seen_at=datetime.now(timezone.utc),
     )
     db.add(job)
@@ -133,7 +133,7 @@ def test_closed_jobs_filter(client, db, clean_jobs, tokyo_dev_html) -> None:
     job.closed_at = datetime.now(timezone.utc)
     db.commit()
 
-    open_list = client.get("/jobs", params={"status": "open"})
+    open_list = client.get("/jobs", params={"status": "active"})
     closed_list = client.get("/jobs", params={"status": "closed"})
     assert job.id not in {item["id"] for item in open_list.json()["items"]}
     assert job.id in {item["id"] for item in closed_list.json()["items"]}

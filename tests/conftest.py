@@ -40,7 +40,22 @@ os.environ["SCHEDULER_ENABLED"] = "false"
 os.environ["ADMIN_API_TOKEN"] = "test-admin-token-not-for-production"
 
 from app.config import get_settings
-from app.db.models import Job, JobEmbedding, JobFact, RawSnapshot, Source
+from app.db.models import (
+    AuthSession,
+    Job,
+    JobEmbedding,
+    JobFact,
+    JobSemanticEmbedding,
+    MatchSnapshot,
+    Notification,
+    NotificationOutbox,
+    RawSnapshot,
+    Source,
+    User,
+    UserApplication,
+    UserProfile,
+)
+from app.security.rate_limit import reset_rate_limits
 from app.db.session import SessionLocal, init_db
 from app.main import app
 
@@ -89,18 +104,54 @@ def admin_headers() -> dict[str, str]:
     return {"Authorization": f"Bearer {TEST_ADMIN_TOKEN}"}
 
 
+def _purge_jobs(db) -> None:
+    db.query(NotificationOutbox).delete()
+    db.query(Notification).delete()
+    db.query(MatchSnapshot).delete()
+    db.query(UserApplication).delete()
+    db.query(JobSemanticEmbedding).delete()
+    db.query(JobEmbedding).delete()
+    db.query(JobFact).delete()
+    db.query(Job).delete()
+    db.query(RawSnapshot).delete()
+
+
+@pytest.fixture(autouse=True)
+def _reset_logins() -> None:
+    reset_rate_limits()
+
+
 @pytest.fixture
 def clean_jobs(db):
-    db.query(JobEmbedding).delete()
-    db.query(JobFact).delete()
-    db.query(Job).delete()
-    db.query(RawSnapshot).delete()
+    db.rollback()
+    _purge_jobs(db)
     db.commit()
     yield
-    db.query(JobEmbedding).delete()
-    db.query(JobFact).delete()
-    db.query(Job).delete()
-    db.query(RawSnapshot).delete()
+    db.rollback()
+    _purge_jobs(db)
+    db.commit()
+
+
+@pytest.fixture
+def clean_users(db):
+    db.rollback()
+    db.query(NotificationOutbox).delete()
+    db.query(Notification).delete()
+    db.query(MatchSnapshot).delete()
+    db.query(UserApplication).delete()
+    db.query(AuthSession).delete()
+    db.query(UserProfile).delete()
+    db.query(User).delete()
+    db.commit()
+    yield
+    db.rollback()
+    db.query(NotificationOutbox).delete()
+    db.query(Notification).delete()
+    db.query(MatchSnapshot).delete()
+    db.query(UserApplication).delete()
+    db.query(AuthSession).delete()
+    db.query(UserProfile).delete()
+    db.query(User).delete()
     db.commit()
 
 

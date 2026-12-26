@@ -65,12 +65,29 @@ def test_migration_upgrade_preserves_restored_copy() -> None:
             )
         }
         version = conn.execute("SELECT version_num FROM alembic_version").fetchone()[0]
+        semantic_tables = {
+            row[0]
+            for row in conn.execute(
+                "SELECT table_name FROM information_schema.tables WHERE table_name = 'job_semantic_embeddings'"
+            )
+        }
+        user_tables = {
+            row[0]
+            for row in conn.execute(
+                "SELECT table_name FROM information_schema.tables WHERE table_name IN ('users', 'notification_outbox')"
+            )
+        }
     assert jobs == 12
     assert facts == 75
     assert "uzbekistan_eligibility" in columns
     assert "deadline" in columns
     assert "json_path" in fact_columns
-    assert version == "0002_p11_extraction_fields"
+    assert "consecutive_misses" in columns
+    assert "canonical_url" in columns
+    assert version == "0005_p22_auth_monitoring"
+    assert "job_semantic_embeddings" in semantic_tables
+    assert "users" in user_tables
+    assert "notification_outbox" in user_tables
 
     with psycopg.connect(admin_url, autocommit=True) as conn:
         conn.execute(
