@@ -306,6 +306,12 @@ def test_greenhouse_parser_reads_public_board_payload() -> None:
 
 
 def test_changed_job_refreshes_embedding_and_stale_row_is_excluded(db, clean_jobs) -> None:
+    import os
+
+    from app.search.semantic import semantic_available
+
+    if os.environ.get("GITHUB_ACTIONS") or not semantic_available():
+        pytest.skip("Semantic exclusion needs a loaded embedding model, not CI keyword fallback")
     jobs = [_lever_job("ccc", "Software Engineer Intern Backend")]
     mapping = {
         "https://api.lever.co/v0/postings/woven-by-toyota?mode=json&skip=0&limit=100": (200, json.dumps(jobs), None),
