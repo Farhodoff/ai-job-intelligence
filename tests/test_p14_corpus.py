@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from app.db.models import Job, JobFact, JobSemanticEmbedding, RawSnapshot
 from app.extract.pipeline import parse_source_job
 from app.extract.rules import detect_english, parse_salary_from_text

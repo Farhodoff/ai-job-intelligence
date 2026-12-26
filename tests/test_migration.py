@@ -3,6 +3,7 @@ import subprocess
 from pathlib import Path
 
 import psycopg
+import pytest
 from dotenv import dotenv_values
 
 from app.db_safety import database_name, maintenance_database_url
@@ -12,7 +13,8 @@ BACKUP = ROOT / "backups" / "aijob-pre-p11-20261225-232803.dump"
 
 
 def test_migration_upgrade_preserves_restored_copy() -> None:
-    assert BACKUP.exists()
+    if not BACKUP.exists():
+        pytest.skip("Local pg_dump backup is not checked into git")
     vals = dotenv_values(ROOT / ".env")
     app_url = vals["DATABASE_URL"]
     admin_url = maintenance_database_url(app_url)
